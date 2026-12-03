@@ -47,5 +47,5 @@ A huge thank you to https://github.com/clj-commons/pomegranate/graphs/contributo
 
 == License
 
-Copyright © 2011-2017 https://cemerick.com[Chas Emerick] and all other contributors. +
+Copyright © 2011-2026 https://cemerick.com[Chas Emerick] and all other contributors. +
 Licensed under the EPL, see link:epl-v10.html[epl-v10.html] for details.
