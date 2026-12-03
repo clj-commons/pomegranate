@@ -68,4 +68,4 @@ jobs:
         shell: ${{ matrix.os.shell }}
 
     - name: Run tests
-      run: bb test --clj-version :all
+      run: bb test --clojure-version all
