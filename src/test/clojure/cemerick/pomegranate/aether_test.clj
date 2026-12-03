@@ -720,9 +720,10 @@
         (get [_ name file]
           (let [[n _ version] (str/split name #"/")]
             (if (= name (str n "/" n "/maven-metadata.xml"))
-              (if-let [versions (get-versions n fake-repo)]
-                (spit file (make-metadata n versions))
-                (spit file ""))
+              (let [versions (get-versions n fake-repo)]
+                (if (seq versions)
+                  (spit file (make-metadata n versions))
+                  (spit file "")))
               (if-let [deps (fake-repo [(symbol n) version])]
                 (if (re-find #".pom$" name)
                   (spit file (make-pom-string n version deps))
