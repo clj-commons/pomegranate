@@ -118,7 +118,7 @@
 (defn- repository-system
   []
   (let [error-handler (clojure.core/proxy [DefaultServiceLocator$ErrorHandler] []
-                        (serviceCreationFailed [type-clazz impl-clazz ^Throwable e]
+                        (serviceCreationFailed [_type-clazz _impl-clazz ^Throwable e]
                           (stacktrace/print-cause-trace e)))]
     (.getService
      (doto (MavenRepositorySystemUtils/newServiceLocator)
