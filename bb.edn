@@ -2,7 +2,7 @@
  :deps {lread/status-line {:git/url "https://github.com/lread/status-line.git"
                            :sha "eace48e2e0fcc65a3986d696fb0b910fa5790a1c"}
         io.github.borkdude/unused-deps {:git/sha "c6673b5549d02fa131d21b61695e283b18124b59"}
-        org.clj-commons/pretty {:mvn/version "3.8.0"}
+        org.clj-commons/pretty {:mvn/version "3.11.1"}
         com.github.liquidz/antq {:git/sha "b9ba070f60ab126279f35dd88e05d64bfa458f2c"}
         io.github.babashka/neil {:git/tag "v0.3.71" :git/sha "78e11f7"}}
  :tasks {;; setup
