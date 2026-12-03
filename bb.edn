@@ -3,6 +3,7 @@
                            :sha "eace48e2e0fcc65a3986d696fb0b910fa5790a1c"}
         io.github.borkdude/unused-deps {:git/sha "c6673b5549d02fa131d21b61695e283b18124b59"}
         org.clj-commons/pretty {:mvn/version "3.8.0"}
+        com.github.liquidz/antq {:git/sha "b9ba070f60ab126279f35dd88e05d64bfa458f2c"}
         io.github.babashka/neil {:git/tag "v0.3.70" :git/sha "2cdd7c6"}}
  :tasks {;; setup
          :requires ([babashka.fs :as fs]
@@ -40,10 +41,11 @@
          {:doc "Run all lints"
           :depends [lint-kondo lint-eastwood]}
          outdated
-         {:doc "Report on outdated dependencies"
-          :task (do
-                  (clojure {:continue true} "-M:outdated")
-                  (status/line :warn "Do be sure there is a good reason to ugprade org.apache.maven.* deps") )}
+         {:requires ([antq.core :as antq])
+          :doc "report on outdated dependencies"
+          :task (with-redefs [antq/system-exit (fn [_])]
+                 (antq/-main)
+                 (status/line :warn "Do be sure there is a good reason to ugprade org.apache.maven.* deps"))}
          unused-deps
          {:doc "find unused dependencies"
           :requires ([clj-commons.format.table :as table])

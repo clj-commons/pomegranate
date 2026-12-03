@@ -82,10 +82,4 @@
            :eastwood {:main-opts  ["-m" "eastwood.lint" {:exclude-namespaces [cognitect.test-runner]
                                                          :ignored-faults {:local-shadows-var {cemerick.pomegranate.aether true}}}]
                       :override-deps {org.clojure/clojure {:mvn/version "1.12.2"}}
-                      :extra-deps {jonase/eastwood {:mvn/version "1.4.3"}}}
-
-           :outdated {:extra-deps {com.github.liquidz/antq {:mvn/version "2.11.1276"}
-                                   org.clojure/clojure {:mvn/version "1.12.2"}
-                                   org.slf4j/slf4j-simple {:mvn/version "2.0.18"} ;; to rid ourselves of logger warnings
-                                   }
-                      :main-opts ["-m" "antq.core"]}}}
+                      :extra-deps {jonase/eastwood {:mvn/version "1.4.3"}}}}}
