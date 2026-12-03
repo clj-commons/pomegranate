@@ -1,4 +1,5 @@
 name: 'shared setup'
+description: 'Shared setup for workflows'
 inputs:
   jdk:
     description: 'jdk version'
