@@ -57,7 +57,7 @@
 
            :test {:extra-paths ["src/test/clojure"]
                   :extra-deps {io.github.cognitect-labs/test-runner {:git/tag "v0.5.1" :git/sha "dfb30dd"}
-                               org.slf4j/slf4j-simple {:mvn/version "2.0.18"}}
+                               org.slf4j/slf4j-simple {:mvn/version "2.0.20"}}
                   :main-opts ["-m" "cognitect.test-runner" "-d" "src/test/clojure"]}
            ;; some tests affect classloaders and classpaths, we run them separately to not pollute jvm state
            ;; ex usage: clojure -M:1.10:test:isolated
