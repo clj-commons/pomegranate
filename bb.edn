@@ -45,7 +45,9 @@
           :doc "report on outdated dependencies"
           :task (with-redefs [antq/system-exit (fn [_])]
                  (antq/-main)
-                 (status/line :warn "Do be sure there is a good reason to ugprade org.apache.maven.* deps"))}
+                 (status/line :warn (str
+                                     "Do be sure there is a good reason to ugprade org.apache.maven.* deps\n"
+                                     "and any of its transient dep CVE-addressing overrides.")))}
          unused-deps
          {:doc "find unused dependencies"
           :requires ([clj-commons.format.table :as table])
