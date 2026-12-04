@@ -1,72 +1,72 @@
 (ns test-clj
-  (:require [babashka.cli :as cli]
-            [babashka.tasks :as t]
-            [clojure.string :as string]
+  (:require [helper.clojure-versions :as clojure-versions]
+            [helper.jdk :as jdk]
+            [helper.shell :as shell]
             [lread.status-line :as status]))
 
-(defn -main [& args]
-  (let [old-clojure-versions ["1.4" "1.5" "1.6" "1.7"]
-        all-clojure-versions (concat old-clojure-versions ["1.8" "1.9" "1.10" "1.11" "1.12" "1.13"])
-        default-version (first all-clojure-versions)
-        valid-clj-version-opt-values (conj all-clojure-versions ":all")
-        all-suites [:unit :isolated]
-        valid-suite-opt-values (conj all-suites :all)
-        spec {:suite
-              {:ref "<suite>"
-               :desc (str "The test suite to run, valid values: " (string/join ", " valid-suite-opt-values))
-               :coerce :keyword
-               :default :all
-               :validate
-               {:pred (set valid-suite-opt-values)
-                :ex-msg (fn [_m]
-                          (str "--suite must be one of: " (string/join ", " valid-suite-opt-values)))}}
-              :clj-version
-              {:ref "<version>"
-               :desc (str "The Clojure version to test against, valid values: " (string/join ", " valid-clj-version-opt-values))
-               :coerce :string
-               :booya :foo
-               :default-desc default-version
-               ;; don't specify :default, we want to know if the user passed this option in
-               :validate
-               {:pred (set valid-clj-version-opt-values)
-                :ex-msg (fn [_m]
-                          (str "--clj-version must be one of: " (string/join ", " valid-clj-version-opt-values)))}}}
-        opts (cli/parse-opts args {:spec spec})
-        suite (:suite opts)
-        clj-version (:clj-version opts)
-        runner-args (if-not (or clj-version suite)
-                      args
-                      (loop [args args
-                             out-args []]
-                        (if-let [a (first args)]
-                          (if (re-matches #"(--|:)(clj-version|suite)" a)
-                            (recur (drop 2 args) out-args)
-                            (recur (rest args) (conj out-args a)))
-                          out-args)))
-        clj-version (or clj-version default-version)]
+(def all-suites [:unit :isolated])
 
-    (if (:help opts)
-      (do
-        (status/line :head "bb task option help")
-        (println (cli/format-opts {:spec spec}))
-        (status/line :head "test-runner option help")
-        (t/clojure "-M:test:old-runner --test-help"))
-      (let [suites (if (= :all suite)
-                     all-suites
-                     [suite])
-            clj-versions (if (= ":all" clj-version)
-                           all-clojure-versions
-                           [clj-version])]
-        (doseq [v clj-versions
-                s suites
-                :let [test-alias (if (some #{v} old-clojure-versions)
-                                   "test:old-runner"
-                                   "test")
-                      test-alias (if (= :isolated s)
-                                   (str test-alias ":isolated")
-                                   test-alias)]]
-          (status/line :head "Testing %s suite against Clojure version %s" s v)
-          (apply t/clojure (format "-M:%s:%s" v test-alias) runner-args))))))
+(def cli-clojure-versions (conj (mapv :version (clojure-versions/all)) "all"))
 
-(when (= *file* (System/getProperty "babashka.file"))
-  (apply -main *command-line-args*))
+(def cli-spec (merge (clojure-versions/cli-opt cli-clojure-versions)
+                     {:runner-help {:coerce :boolean
+                                    :desc "Get test runner opts help"
+                                    :default false}
+                      :suite {:ref "<suite>"
+                              :desc "The test suite to run"
+                              :coerce :keyword
+                              :default :all
+                              :default-desc "all"
+                              :enum (conj all-suites :all)}}))
+
+(def spec-cli-args
+  (reduce (fn [acc [k v]]
+            (let [{:keys [coerce alias]} v
+                  coerce (if (= coerce nil) :boolean coerce)]
+              (cond-> acc
+                alias (assoc (str "-" (name alias)) coerce)
+                :always (assoc (str "--" (name k)) coerce))))
+          {}
+          cli-spec))
+
+(defn- strip-task-opts
+  [args]
+  ;; naive stripper naively handles :boolean and :string args, probably good enough
+  (let [cli-arg-opts (set (keys spec-cli-args))]
+    (loop [args args
+           acc []]
+      (if-let [arg (first args)]
+        (if (cli-arg-opts arg)
+          (recur (if (= :boolean (get spec-cli-args arg))
+                   (-> args rest)
+                   (-> args rest rest))
+                 acc)
+          (recur (rest args) (conj acc arg)))
+        acc))))
+
+(defn- run-unit-tests [{:keys [mvn-version alias use-old-test-runner?] :as _clojure-version} suite runner-args]
+  (status/line :head "Testing %s suite against Clojure version %s" suite mvn-version)
+  (let [test-alias (cond-> (str alias ":test")
+                         use-old-test-runner? (str ":old-runner")
+                         (= :isolated suite) (str ":isolated"))]
+    (apply shell/clojure (str "-M:" test-alias) runner-args)))
+
+(defn task
+  {:org.babashka/cli {:restrict false :restrict-args false ; allow test runner opts through
+                      :spec cli-spec}}
+  [{:keys [runner-help clojure-version suite]}]
+  (if runner-help
+    (shell/clojure "-M:test:old-runner --test-help")
+    (let [env-jdk-version (jdk/version)
+          suites (if (= :all suite) all-suites [suite])
+          clojure-versions (if (= "all" clojure-version)
+                             (clojure-versions/all)
+                             [(clojure-versions/lookup clojure-version)])
+          runner-args (strip-task-opts *command-line-args*)]
+      (doseq [v clojure-versions]
+        (if (and (= "all" clojure-version)
+                 (< (:major env-jdk-version) (:min-jdk-major v)))
+          (status/line :warn "Skipping testing for Clojure version %s\nIt requires min JDK %s, found JDK %s"
+                       (:mvn-version v) (:min-jdk-major v) (:version env-jdk-version))
+          (doseq [s suites]
+            (run-unit-tests v s runner-args)))))))

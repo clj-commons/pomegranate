@@ -16,13 +16,13 @@ jobs:
       uses: actions/checkout@v7
 
     - name: Setup Java
-      uses: actions/setup-java@v5
+      uses: actions/setup-java@v6
       with:
         distribution: 'temurin'
         java-version: 21
 
     - name: Install Clojure Tools
-      uses: DeLaGuardo/setup-clojure@13.6.1
+      uses: DeLaGuardo/setup-clojure@13.7.0
       with:
         cli: 'latest'
         bb: 'latest'

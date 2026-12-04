@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Setup
-        uses: ./.github/workflows/shared-setup
+        uses: ./.github/actions/shared-setup
         with:
           jdk: '11'
 
@@ -31,7 +31,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Setup
-        uses: ./.github/workflows/shared-setup
+        uses: ./.github/actions/shared-setup
         with:
           jdk: '25'
 
@@ -44,7 +44,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [{name: 'windows', shell: 'pwsh'}, {name: 'ubuntu', shell: 'bash'}]
-        jdk: ['8', '11', '17', '21', '25', '26']
+        jdk: ['8', '11', '17', '21', '25', '27']
 
     name: ${{matrix.os.name}} - jdk ${{ matrix.jdk }}
 
@@ -62,10 +62,10 @@ jobs:
       uses: actions/checkout@v7
 
     - name: Setup
-      uses: ./.github/workflows/shared-setup
+      uses: ./.github/actions/shared-setup
       with:
         jdk: ${{ matrix.jdk }}
         shell: ${{ matrix.os.shell }}
 
     - name: Run tests
-      run: bb test --clj-version :all
+      run: bb test --clojure-version all

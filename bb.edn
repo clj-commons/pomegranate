@@ -1,94 +1,39 @@
-{:paths ["script" "build"]
+{:paths ["script"]
  :deps {lread/status-line {:git/url "https://github.com/lread/status-line.git"
                            :sha "eace48e2e0fcc65a3986d696fb0b910fa5790a1c"}
+        version-clj/version-clj {:mvn/version "2.0.3"}
+        wevre/natural-compare {:mvn/version "0.0.10"}
         io.github.borkdude/unused-deps {:git/sha "c6673b5549d02fa131d21b61695e283b18124b59"}
-        org.clj-commons/pretty {:mvn/version "3.8.0"}
-        io.github.babashka/neil {:git/tag "v0.3.70" :git/sha "2cdd7c6"}}
+        org.clj-commons/pretty {:mvn/version "3.11.1"}
+        com.github.liquidz/antq {:git/sha "b9ba070f60ab126279f35dd88e05d64bfa458f2c"}
+        io.github.babashka/deps-deploy {:mvn/version "0.0.1"}
+        io.github.babashka/neil {:git/tag "v0.3.71" :git/sha "78e11f7"}}
  :tasks {;; setup
          :requires ([babashka.fs :as fs]
                     [clojure.string :as string]
                     [lread.status-line :as status])
          :enter (let [{:keys [name]} (current-task)] (status/line :head "TASK %s %s" name (string/join " " *command-line-args*)))
          :leave (let [{:keys [name]} (current-task)] (status/line :detail "\nTASK %s done." name))
-
+         :cli helper.cli/base-opts
+         
          ;; tasks
-         clean
-         {:doc "delete build work (d=deleted -=did not exist)"
-          :task (run! (fn [d]
-                       (println (format "[%s] %s"
-                                 (if (fs/exists? d) "d" "-")
-                                 d))
-                       (fs/delete-tree d {:force true}))
-                 ["target"
-                  ".cpcache"
-                  ".clj-kondo/.cache"
-                  ".lsp/.cache"])}
-         download-deps
-         {:doc "bring down Clojure deps"
-          :task download-deps/-main}
-         test
-         {:doc "Runs tests under Clojure [--clj-version] [--suite] [--help] (recognizes cognitect test-runner args)"
-          :requires ([test-clj])
-          :task (apply test-clj/-main *command-line-args*)}
-         lint-kondo
-         {:doc "[--rebuild] Lint source code with clj-kondo"
-          :task lint/-main}
-         lint-eastwood
-         {:doc "Lint source code with Eastwood"
-          :task (clojure "-M:test:isolated:eastwood")}
-         lint
-         {:doc "Run all lints"
-          :depends [lint-kondo lint-eastwood]}
-         outdated
-         {:doc "Report on outdated dependencies"
-          :task (do
-                  (clojure {:continue true} "-M:outdated")
-                  (status/line :warn "Do be sure there is a good reason to ugprade org.apache.maven.* deps") )}
-         unused-deps
-         {:doc "find unused dependencies"
-          :requires ([clj-commons.format.table :as table])
-          :task (let [;; manually update explanations as needed
-                      explanations {'commons-logging/commons-logging  "ikcy but: legacy dep still included to avoid breaking existing apps that depend on it transitively"
-                                    'org.apache.commons/commons-lang3 "brought in by org.apache.maven.resolver/maven-resolver-impl, override to address CVE-2025-48924"
-                                    'org.codehaus.plexus/plexus-utils "brought in by various maven deps, override to address CVE-2025-67030"
-                                    'org.codehaus.plexus/plexus-xml   "optional dep of plexus-utils must be explicitly included"
-                                    'org.apache.maven.wagon/wagon-ssh "this wagon is not explicitly referenced by code, but removing it would be a breaking change for existing apps that depend on it transitively"}
-                      unused-deps (->> (exec 'borkdude.unused-deps/unused-deps
-                                        {:source-paths ["src/main/clojure"]})
-                                       :unused-deps
-                                       sort
-                                       (mapv (fn [d] (-> {:dep (str d)}
-                                                         (assoc :explanation (get explanations (first d)))))))]
-                 (status/line :detail "Dependencies that do not seem to be referenced by code")
-                 (status/line :detail "NOTE: Update explanation in bb.edn as you see fit")
-                 (status/line :detail "")
-                 (table/print-table [{:key :dep         :title-align :left :title "Dependency"  :align :left}
-                                     {:key :explanation :title-align :left :title "Explanation" :align :left}]
-                                    unused-deps)
-                 (status/line :detail "Total unused deps with no explanation: %d" (count (filter (fn [r] (-> r :explanation nil?)) unused-deps))))}
-         nvd-scan
-         {:doc "Check for security vulnerabilities in dependencies"
-          :task (shell {:dir "./nvd-scan"} "bb nvd-scan")}
-         pubcheck
-         {:doc "Run only publish checks (without publishing)"
-          :task publish/pubcheck}
-         publish
-         {:doc "Publish a release (for maintainers)"
-          :task publish/-main}
-         install
-         {:doc "Install to local maven repo (usually for local adhoc testing)"
-          :task (clojure "-T:build install")}
-         neil ;; let's not rely on a random version of neil
-         {:doc "Pinned version of babashka/neil (used in scripting)"
-          :task babashka.neil/-main}
+         clean         {:exec-fn clean/task         :doc "delete all build work"}
+         download-deps {:exec-fn download-deps/task :doc "bring down Clojure deps"}
+         test          {:exec-fn test-clj/task      :doc "Runs tests under Clojure"}
+         lint-kondo    {:exec-fn lint-kondo/task    :doc "lint source code with clj-kondo" }
+         lint-eastwood {:exec-fn lint-eastwood/task :doc "lint source code with Eastwood"}
+         lint          {:exec-fn lint/task          :doc "run all lints"}
+         outdated      {:exec-fn outdated/task      :doc "report on outdated dependencies"}
+         unused-deps   {:exec-fn unused-deps/task   :doc "find unused dependencies"}
+         nvd-scan      {:exec-fn nvd-scan/task      :doc "check for security vulnerabilities in dependencies"}
+         pubcheck      {:exec-fn publish/pubcheck   :doc "run only publish checks (without publishing)"}
+         publish       {:exec-fn publish/publish    :doc "publish a release (for maintainers)"}
+         jar           {:exec-fn jar/task           :doc "create a jar"}
+         install       {:exec-fn install/task       :doc "create and install jar to local maven repo"}
+         ;; let's not rely on a random version of neil
+         neil          {:task babashka.neil/-main   :doc "Pinned version of babashka/neil (used in scripting)"}
 
          ;; hidden tasks, no need for folks to be trying these ci invoked tasks
-         -ci-clojars-deploy
-         {:doc "triggered on ci by release tag"
-          :task ci-publish/clojars-deploy}
-         -ci-github-create-release
-         {:doc "triggered on ci by release tag"
-          :task ci-publish/github-create-release}
-         -ci-cljdoc-request-build
-         {:doc "ask cljdoc to build docs for new release"
-          :task ci-publish/cljdoc-request-build}}}
+         -ci-clojars-deploy        {:exec-fn ci-publish/clojars-deploy        :doc "triggered on ci by release tag"}
+         -ci-github-create-release {:exec-fn ci-publish/github-create-release :doc "triggered on ci by release tag"}
+         -ci-cljdoc-request-build  {:exec-fn ci-publish/cljdoc-request-build  :doc "ask cljdoc to build docs for new release"}}}

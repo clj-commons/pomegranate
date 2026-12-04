@@ -13,30 +13,39 @@ Is invoked from the command line via:
 bb publish
 ----
 
+TIP: To run validations without publishing, run `bb pubcheck`
+
+TIP: To validate without pushing an actual release, use `bb publish --no-push`.
+Output will instruct you on how to undo the git tag and commits.
+
+TIP: To skip the confirmation prompt: `bb publish --yes`.
+
 The publish task locally validates:
 
 * local git
 ** you are not on a fork
-** you are on master branch
+** you are on the default branch
 ** do not have any uncommitted code
 ** do not have any unpushed commits
 ** local head sha matches matches remote head sha
 * changelog
 ** Has an "Unreleased" section with content
 
-TIP: to run these validations without publishing, run `bb pubcheck`
-
 Then also locally:
 
-. bumps the version `<release count>` (our scheme is `major.minor.<release count>`)
+. un``SNAPSHOT`` version (our scheme is `major.minor.<release count>`)
 ** Our version is stored in `deps.edn` under `:aliases` `:neil` `:project` `:version`
 . applies version to:
 .. `doc/01-user-guide.adoc`
 .. `CHANGELOG.adoc`
-. git commits: `deps.edn` `doc/01-user-guide.adoc` `CHANGELOG.adoc`
-. git tags with release tag `v<version>`
-. pushes commit
-. pushes tag
+. git commit: `deps.edn` `doc/01-user-guide.adoc` `CHANGELOG.adoc`
+. git tag with release tag `v<version>`
+. prep for ongoing dev work after release:
+.. add new Unreleased section to `CHANGELOG.adoc`
+.. bump `<release count>` & `SNAPSHOT` version stored in `deps.edn`
+.. git commits these files
+. push new commits
+. push version tag
 
 Then up on CI, the CI publish workflow is only triggered when it sees a release tag:
 
@@ -47,15 +56,16 @@ Then up on CI, the CI publish workflow is only triggered when it sees a release 
 
 == Relevant Sources
 
-Scripts:
+Sources:
 
 . `bb.edn` - tasks entry point
+. `deps.edn` - we store project info (incuding version) under `:aliases` -> `:neil` -> `:project`
+. `script/build_config.clj` - build configuration
 . `script/publish.clj` - client side work
 . `script/ci_publish.clj` - ci side work
 
 CI - We use GitHub Actions for this project
 
-. `.github/workflows/tests.yml`
 . `.github/workflows/publish.yml`
 
 == CI Config

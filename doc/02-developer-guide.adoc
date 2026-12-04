@@ -95,7 +95,7 @@ $ bb test --suite :unit --var cemerick.pomegranate.aether-test/live-resolution
 
 [source,shell]
 ----
-$ bb test --clj-version 1.9
+$ bb test --clojure-version 1.9
 ----
 (specify `:all` to test against all supported Clojure versions)
 
